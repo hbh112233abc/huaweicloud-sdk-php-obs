@@ -57,7 +57,8 @@ class V2Transform implements ITransform
     {
         $search = array(ObsClient::StorageClassStandard, ObsClient::StorageClassWarm, ObsClient::StorageClassCold);
         $repalce = array('STANDARD', 'STANDARD_IA', 'GLACIER');
-        return str_replace($search, $repalce, $para);
+        // str_replace 接收 null 在 PHP 8.1+ 已弃用，保持原有返回空字符串的语义
+        return $para === null ? '' : str_replace($search, $repalce, $para);
     }
 
     private function transAclHeader($para)

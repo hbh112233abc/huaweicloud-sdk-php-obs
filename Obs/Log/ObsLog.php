@@ -59,8 +59,10 @@ class ObsLog extends Logger
     private function setConfig($logConfig = [])
     {
         $arr = empty($logConfig) ? ObsConfig::LOG_FILE_CONFIG : $logConfig;
-        $this->logPath = iconv('UTF-8', 'GBK', $arr['FilePath']);
-        $this->logName = iconv('UTF-8', 'GBK', $arr['FileName']);
+        $path = iconv('UTF-8', 'GBK', $arr['FilePath']);
+        $this->logPath = $path === false ? $arr['FilePath'] : $path;
+        $name = iconv('UTF-8', 'GBK', $arr['FileName']);
+        $this->logName = $name === false ? $arr['FileName'] : $name;
         $this->logMaxFiles = is_numeric($arr['MaxFiles']) ? 0 : intval($arr['MaxFiles']);
         $this->logLevel = $arr['Level'];
     }

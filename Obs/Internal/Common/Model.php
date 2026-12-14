@@ -57,7 +57,7 @@ class Model implements \ArrayAccess, \IteratorAggregate, \Countable, ToArrayInte
         return $this;
     }
 
-    public function getAll(array $keys = null)
+    public function getAll(?array $keys = null)
     {
         return $keys ? array_intersect_key($this->data, array_flip($keys)) : $this->data;
     }

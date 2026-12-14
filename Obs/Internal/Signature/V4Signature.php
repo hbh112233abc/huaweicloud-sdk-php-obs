@@ -52,8 +52,8 @@ class V4Signature extends AbstractSignature
         } else {
             // nothing handle
         }
-        $timestamp = $time ? date_create_from_format('Ymd\THis\Z', $time, $this->utcTimeZone)->getTimestamp()
-        : time();
+        $dateTime = $time ? date_create_from_format('Ymd\THis\Z', $time, $this->utcTimeZone) : false;
+        $timestamp = $dateTime instanceof \DateTimeInterface ? $dateTime->getTimestamp() : time();
 
         $result['headers']['Date'] = gmdate('D, d M Y H:i:s \G\M\T', $timestamp);
 

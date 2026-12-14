@@ -77,7 +77,10 @@ class SdkCurlFactory implements CurlFactoryInterface
     {
         if ($this->handles) {
             foreach ($this->handles as $handle) {
-                curl_close($handle);
+                // PHP 8 起 curl 句柄为对象，curl_close 已是空操作
+                if (PHP_VERSION_ID < 80000) {
+                    curl_close($handle);
+                }
             }
             unset($this->handles);
             $this->handles = [];
@@ -90,7 +93,10 @@ class SdkCurlFactory implements CurlFactoryInterface
         unset($easy->handle);
 
         if (count($this->handles) >= $this->maxHandles) {
-            curl_close($resource);
+            // PHP 8 起 curl 句柄为对象，curl_close 已是空操作
+            if (PHP_VERSION_ID < 80000) {
+                curl_close($resource);
+            }
         } else {
             curl_setopt($resource, CURLOPT_HEADERFUNCTION, null);
             curl_setopt($resource, CURLOPT_READFUNCTION, null);
@@ -112,7 +118,10 @@ class SdkCurlFactory implements CurlFactoryInterface
             CURLOPT_CONNECTTIMEOUT => 150,
         ];
 
-        if (defined('CURLOPT_PROTOCOLS')) {
+        // libcurl 7.85 起 CURLOPT_PROTOCOLS 已弃用，优先使用字符串形式的 CURLOPT_PROTOCOLS_STR
+        if (defined('CURLOPT_PROTOCOLS_STR')) {
+            $conf[CURLOPT_PROTOCOLS_STR] = 'http,https';
+        } elseif (defined('CURLOPT_PROTOCOLS')) {
             $conf[CURLOPT_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
         }
 
@@ -326,9 +335,14 @@ class SdkCurlFactory implements CurlFactoryInterface
                 $scheme = $easy->request->getUri()->getScheme();
                 if (isset($options['proxy'][$scheme])) {
                     $host = $easy->request->getUri()->getHost();
-                    if (!isset($options['proxy']['no']) ||
-                        !\GuzzleHttp\is_host_in_noproxy($host, $options['proxy']['no'])
-                    ) {
+                    $inNoProxy = false;
+                    if (isset($options['proxy']['no'])) {
+                        // Guzzle 7.1 起全局函数已弃用，优先使用 Utils 静态方法
+                        $inNoProxy = method_exists('GuzzleHttp\\Utils', 'isHostInNoProxy')
+                            ? \GuzzleHttp\Utils::isHostInNoProxy($host, $options['proxy']['no'])
+                            : \GuzzleHttp\is_host_in_noproxy($host, $options['proxy']['no']);
+                    }
+                    if (!$inNoProxy) {
                         $conf[CURLOPT_PROXY] = $options['proxy'][$scheme];
                     }
                 }
@@ -381,7 +395,9 @@ class SdkCurlFactory implements CurlFactoryInterface
         }
 
         if (!empty($options['debug'])) {
-            $conf[CURLOPT_STDERR] = \GuzzleHttp\debug_resource($options['debug']);
+            $conf[CURLOPT_STDERR] = method_exists('GuzzleHttp\\Utils', 'debugResource')
+                ? \GuzzleHttp\Utils::debugResource($options['debug'])
+                : \GuzzleHttp\debug_resource($options['debug']);
             $conf[CURLOPT_VERBOSE] = true;
         }
     }

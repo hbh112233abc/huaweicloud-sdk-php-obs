@@ -302,7 +302,7 @@ abstract class AbstractSignature implements SignatureInterface
                     if ($location === 'header') {
                         if ($type === 'object') {
                             if (is_array($val)) {
-                                $sentAs = strtolower($value['sentAs']);
+                                $sentAs = strtolower(isset($value['sentAs']) ? $value['sentAs'] : $key);
                                 foreach ($val as $k => $v) {
                                     $k = AbstractSignature::urlencodeWithSafe(strtolower($k), ' ;/?:@&=+$,');
                                     $name = strpos($k, $sentAs) === 0 ? $k : $sentAs . $k;

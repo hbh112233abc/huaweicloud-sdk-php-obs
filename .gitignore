@@ -1,0 +1,26 @@
+# Composer 依赖目录
+/vendor/
+
+# 本项目为 SDK 库，锁定文件由使用方项目管理，不纳入版本库
+/composer.lock
+
+# IDE / 编辑器配置
+/.idea/
+/.vscode/
+/.settings/
+/.project
+*.iml
+*.sublime-project
+*.sublime-workspace
+
+# 操作系统生成的文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 日志与临时文件
+*.log
+*.cache
+*.tmp
+*.swp
+*~

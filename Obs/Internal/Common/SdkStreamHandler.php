@@ -71,7 +71,7 @@ class SdkStreamHandler
             $e = RequestException::wrapException($request, $e);
             $this->invokeStats($options, $request, $startTime, null, $e);
 
-            return \GuzzleHttp\Promise\rejection_for($e);
+            return new \GuzzleHttp\Promise\RejectedPromise($e);
         }
     }
 
@@ -79,7 +79,7 @@ class SdkStreamHandler
         array $options,
         RequestInterface $request,
         $startTime,
-        ResponseInterface $response = null,
+        ?ResponseInterface $response = null,
         $error = null
     ) {
         if (isset($options['on_stats'])) {
@@ -106,7 +106,10 @@ class SdkStreamHandler
         $ver = explode('/', $parts[0])[1];
         $status = $parts[1];
         $reason = isset($parts[2]) ? $parts[2] : null;
-        $headers = \GuzzleHttp\headers_from_lines($hdrs);
+        // Guzzle 7.1 起全局函数已弃用，优先使用 Utils 静态方法
+        $headers = method_exists('GuzzleHttp\\Utils', 'headersFromLines')
+            ? \GuzzleHttp\Utils::headersFromLines($hdrs)
+            : \GuzzleHttp\headers_from_lines($hdrs);
         list($stream, $headers) = $this->checkDecode($options, $headers, $stream);
         try {
             $stream = Psr7\stream_for($stream);
@@ -127,7 +130,7 @@ class SdkStreamHandler
             } catch (\Exception $e) {
                 $msg = 'An error was encountered during the on_headers event';
                 $ex = new RequestException($msg, $request, $response, $e);
-                return \GuzzleHttp\Promise\rejection_for($ex);
+                return new \GuzzleHttp\Promise\RejectedPromise($ex);
             }
         }
 
@@ -168,7 +171,9 @@ class SdkStreamHandler
     private function checkDecode(array $options, array $headers, $stream)
     {
         if (!empty($options['decode_content'])) {
-            $normalizedKeys = \GuzzleHttp\normalize_header_keys($headers);
+            $normalizedKeys = method_exists('GuzzleHttp\\Utils', 'normalizeHeaderKeys')
+                ? \GuzzleHttp\Utils::normalizeHeaderKeys($headers)
+                : \GuzzleHttp\normalize_header_keys($headers);
             if (isset($normalizedKeys['content-encoding'])) {
                 $encoding = $headers[$normalizedKeys['content-encoding']];
                 if ($encoding[0] === 'gzip' || $encoding[0] === 'deflate') {
@@ -208,11 +213,14 @@ class SdkStreamHandler
         StreamInterface $sink,
         $contentLength
     ) {
-        Psr7\copy_to_stream(
-            $source,
-            $sink,
-            (strlen($contentLength) > 0 && (int) $contentLength > 0) ? (int) $contentLength : -1
-        );
+        $length = (strlen($contentLength) > 0 && (int) $contentLength > 0) ? (int) $contentLength : -1;
+        if (method_exists('GuzzleHttp\\Psr7\\Utils', 'copyToStream')) {
+            // psr7 2.x 已移除全局函数 copy_to_stream，改用 Utils::copyToStream
+            Psr7\Utils::copyToStream($source, $sink, $length);
+        } else {
+            // 兼容 psr7 1.x
+            Psr7\copy_to_stream($source, $sink, $length);
+        }
 
         $sink->seek(0);
         $source->close();

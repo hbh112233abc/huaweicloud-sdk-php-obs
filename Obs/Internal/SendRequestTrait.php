@@ -277,7 +277,10 @@ trait SendRequestTrait
         $timestamp = time();
 
         if (isset($date)) {
-            $timestamp = date_create_from_format('D, d M Y H:i:s \G\M\T', $date, new \DateTimeZone('UTC'))->getTimestamp();
+            $dateTime = date_create_from_format('D, d M Y H:i:s \G\M\T', $date, new \DateTimeZone('UTC'));
+            if ($dateTime instanceof \DateTimeInterface) {
+                $timestamp = $dateTime->getTimestamp();
+            }
         }
 
         $longDate = gmdate('Ymd\THis\Z', $timestamp);
